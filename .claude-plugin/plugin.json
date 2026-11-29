@@ -1,6 +1,6 @@
 {
   "name": "std",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "Always-on dev conventions, main-branch and attribution guard, release/new-repo/build skills.",
   "author": {
     "name": "pebba",

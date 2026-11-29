@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Versions follow SemVer; entries are generated from squash-merged PR titles.
 
+## [0.6.4] - 2026-11-29
+
+### Fixed
+
+- repair python workflows, harden drift check, release missed merges ([#15](https://github.com/pebba/claude-standards/pull/15))
+
 ## [0.6.3] - 2026-11-29
 
 ### Changed
