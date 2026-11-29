@@ -47,6 +47,14 @@ jobs:
           fetch-depth: 0
           ssh-key: ${{ secrets.RELEASE_KEY }}
 
+      # The hosted runner has ~14 GB free; NDK, Gradle caches and native builds (CMake per ABI)
+      # filled it and the runner was shut down mid-build. Drop toolchains a Flutter build never uses.
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost "$AGENT_TOOLSDIRECTORY/CodeQL"
+          df -h /
+
       - id: bump
         uses: pebba/claude-standards/.github/actions/bump@main
 
@@ -83,7 +91,7 @@ jobs:
           EOF
 
       - name: Build APK + AAB
-        run: flutter build apk --release && flutter build appbundle --release
+        run: df -h / && flutter build apk --release && flutter build appbundle --release
 
       - name: Collect artifacts
         env:
