@@ -1,6 +1,7 @@
 name: release-python
 # Reusable release for Python (uv) apps: bump, test, build a Windows .exe with PyInstaller, then commit/tag/publish.
-# Caller: templates/workflows/python/release.yml with `secrets: inherit`. Secret: RELEASE_KEY (deploy key).
+# Caller: templates/workflows/python/release.yml which passes RELEASE_KEY (deploy key) by name:
+# `secrets: inherit` only works inside one org, and callers in an org cannot inherit from this user repo.
 
 on:
   workflow_call:
@@ -20,6 +21,9 @@ on:
         description: Extra flags, e.g. "--noconsole --copy-metadata tool"
         type: string
         default: ''
+    secrets:
+      RELEASE_KEY:
+        required: false
 
 permissions:
   contents: write
@@ -39,7 +43,7 @@ jobs:
       - id: bump
         uses: pebba/claude-standards/.github/actions/bump@main
 
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.0
         with:
           python-version: ${{ inputs.python-version }}
 

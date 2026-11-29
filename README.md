@@ -23,8 +23,8 @@ A repo can opt out of a rule only by writing the deviation into its CLAUDE.md.
 
 | Part | What it does |
 | --- | --- |
-| **Standing rules** (`rules.md`) | A SessionStart hook injects them into every session, including after `/clear` and compaction. They cover: squash-only merges, few branches, Conventional Commits PR titles, automatic releases, CHANGELOG and latest-release link in every repo, Flutter APK+AAB and Python .exe artifacts, and no Claude attribution. |
-| **Guard hook** (`hooks/guard.sh`) | Blocks `git push` to `main`/`master` (except a brand-new repo's first push), and blocks commits, tags, PRs and releases that carry Claude attribution. Runs in Git Bash on Windows and bash on Linux. |
+| **Standing rules** (`rules.md`) | A SessionStart hook injects them into every session, including after resume, `/clear` and compaction. They cover: squash-only merges, few branches, Conventional Commits PR titles, automatic releases, CHANGELOG and latest-release link in every repo, Flutter APK+AAB and Python .exe artifacts, and no Claude attribution. |
+| **Guard hook** (`hooks/guard.sh`) | Blocks `git push` to `main`/`master` (except a brand-new repo's first push), and blocks commits, tags, PRs and releases that carry Claude attribution. Applies the same two rules to the GitHub MCP tools that cloud sessions use instead of `gh`. Runs in Git Bash on Windows and bash on Linux. |
 | **`/std:release`** | Checks the PR title, waits for checks, squash-merges, and verifies the automatic release (tag, title, assets, CHANGELOG). |
 | **`/std:new-repo`** | Sets up a repo: merge settings, protected `main`, release deploy key, `.claude/settings.json`, CLAUDE.md, CHANGELOG, README release link, and CI and release workflows. |
 | **`std:flutter-build`**, **`std:python-exe-build`** | Build know-how for APK/AAB (signing, versioning) and PyInstaller .exe files. |
@@ -57,7 +57,7 @@ Only for machines that aren't signed in to claude.ai: `claude plugin marketplace
 ## Versioning and releases (same rules as every repo)
 
 1. The PR title is a Conventional Commit (`feat: …`, `fix: …`, `feat!: …`). The squash merge makes it the commit subject on `main`.
-2. `release.yml` runs the shared [`bump`](.github/actions/bump) action. It computes the version (breaking → major, `feat` → minor, else patch) and writes the version file and a new CHANGELOG.md section.
+2. `release.yml` runs the shared [`bump`](.github/actions/bump) action. It computes the version (breaking → major, `feat` → minor, else patch) and writes the version file and a new CHANGELOG.md section. It reads every commit since the last tag, so a merge whose own release failed is released with the next one.
 3. The [`publish`](.github/actions/publish) action commits `chore(release): vX.Y.Z` under the owner's identity, tags `vX.Y.Z`, pushes with the `RELEASE_KEY` deploy key (the only actor allowed past the `main` ruleset), and creates the GitHub release `vX.Y.Z`.
 
 ## Add your own skill
@@ -87,7 +87,7 @@ The monthly drift check compares each row with upstream. When upstream moved on,
 
 ## Monthly drift check
 
-[`drift-check.yml`](.github/workflows/drift-check.yml) runs on the 1st of each month, and on demand from the Actions tab. Claude ([`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action)) reads the current Claude Code docs and changelog plus upstream external skills. It edits files following [`.github/drift-check.md`](.github/drift-check.md), and the workflow opens a PR under your identity. Nothing is auto-merged.
+[`drift-check.yml`](.github/workflows/drift-check.yml) runs on the 1st of each month, and on demand from the Actions tab. Claude ([`anthropics/claude-code-action`](https://github.com/anthropics/claude-code-action)) reads the current Claude Code docs and changelog plus upstream external skills. It edits files following [`.github/drift-check.md`](.github/drift-check.md), and the workflow opens a PR under your identity. Nothing is auto-merged. Claude runs without git credentials; the deploy key is only used afterwards to push the branch.
 
 GitHub pauses scheduled workflows in public repos after 60 days without repository activity. If that happens, re-enable it in the Actions tab.
 
@@ -108,4 +108,4 @@ python .github/actions/bump/test_bump.py
 claude --plugin-dir .          # try the working tree without installing
 ```
 
-CI runs all of these on every branch push (`validate.yml`, the required check), plus actionlint and the guard test on Windows. `pr.yml` checks PR titles and refuses Claude attribution in commits and PR bodies. Required checks are never jobs that can be skipped, because GitHub counts a skipped job as passed.
+CI runs these on every branch push (`validate.yml`, the required check), plus actionlint and the guard test on Windows. `pr.yml` checks PR titles and refuses Claude attribution in commits and PR bodies. Required checks are never jobs that can be skipped, because GitHub counts a skipped job as passed.

@@ -1,10 +1,14 @@
 name: release-generic
 # Reusable release for repos without a build artifact (web apps, bots, plugins): bump, CHANGELOG, tag, GitHub release.
 # Existing deploy workflows stay untouched; the release commit carries [skip ci], so it never triggers a second deploy.
-# Caller: templates/workflows/generic/release.yml with `secrets: inherit`. Secret: RELEASE_KEY (deploy key).
+# Caller: templates/workflows/generic/release.yml which passes RELEASE_KEY (deploy key) by name:
+# `secrets: inherit` only works inside one org, and callers in an org cannot inherit from this user repo.
 
 on:
   workflow_call:
+    secrets:
+      RELEASE_KEY:
+        required: false
 
 permissions:
   contents: write

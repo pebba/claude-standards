@@ -16,10 +16,12 @@ jobs:
   drift:
     runs-on: ubuntu-latest
     steps:
+      # No credentials stay in the checkout: Claude reads untrusted web content and must not be able to push.
+      # The deploy key (which bypasses the main ruleset) only appears in the last step, after Claude is done.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          ssh-key: ${{ secrets.RELEASE_KEY }}
+          persist-credentials: false
 
       # No commit/push tools: commits are made below under the owner's identity, never as claude[bot].
       - id: claude
@@ -30,7 +32,7 @@ jobs:
           prompt: Follow the instructions in .github/drift-check.md exactly.
           settings: '{"attribution": {"commit": "", "pr": "", "sessionUrl": false}}'
           claude_args: >-
-            --allowedTools "Read,Edit,Write,Glob,Grep,WebFetch,WebSearch,Bash(git ls-remote:*),Bash(git clone:*),Bash(git -C:*),Bash(git diff:*),Bash(diff:*),Bash(cp:*),Bash(mkdir:*),Bash(ls:*),Bash(gh api:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,WebFetch,WebSearch,Bash(git ls-remote:*),Bash(git clone:*),Bash(git -C * diff *),Bash(git -C * log *),Bash(git diff:*),Bash(diff:*),Bash(cp:*),Bash(mkdir:*),Bash(ls:*),Bash(gh api:*)"
 
       # Report + full transcript (tool calls, denials) to check what a run actually did. Claude gets no secrets.
       - name: Keep report and transcript
@@ -49,6 +51,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           OWNER: ${{ github.repository_owner }}
           OWNER_ID: ${{ github.repository_owner_id }}
+          RELEASE_KEY: ${{ secrets.RELEASE_KEY }}
         run: |
           month=$(date -u +%Y-%m)
           report="$RUNNER_TEMP/report.md"
@@ -62,7 +65,12 @@ jobs:
           git config user.email "$OWNER_ID+$OWNER@users.noreply.github.com"
           git switch -c "$branch"
           git add -A
-          git commit -m "chore: claude code drift $month"
-          git push --force -u origin "$branch"
+          # hooksPath: never run a git hook the Claude step could have left behind.
+          git -c core.hooksPath=/dev/null commit -m "chore: claude code drift $month"
+          key="$RUNNER_TEMP/release_key"
+          (umask 077; printf '%s\n' "$RELEASE_KEY" > "$key")
+          GIT_SSH_COMMAND="ssh -i $key -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new" \
+            git -c core.hooksPath=/dev/null push --force "git@github.com:$GITHUB_REPOSITORY.git" "HEAD:refs/heads/$branch"
+          rm -f "$key"
           gh pr create --base main --head "$branch" --title "chore: claude code drift $month" --body-file "$RUNNER_TEMP/body.md" \
             || gh pr edit "$branch" --body-file "$RUNNER_TEMP/body.md"

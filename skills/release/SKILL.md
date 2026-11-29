@@ -7,7 +7,16 @@ argument-hint: "[PR number]"
 
 # Release
 
-Releases are automatic: every squash merge to `main` triggers the repo's `release` workflow. It bumps the version from the PR title (breaking → major, `feat` → minor, else patch), writes CHANGELOG.md, tags `vX.Y.Z` and publishes a GitHub Release titled `vX.Y.Z`. This skill gets the PR merged correctly and checks the result. Never bump versions, tag or write CHANGELOG entries by hand.
+Releases are automatic: every squash merge to `main` triggers the repo's `release` workflow. It bumps the version from the PR title (breaking → major, `feat` → minor, else patch; if an earlier merge was never released, it is included and the highest bump wins), writes CHANGELOG.md, tags `vX.Y.Z` and publishes a GitHub Release titled `vX.Y.Z`. This skill gets the PR merged correctly and checks the result. Never bump versions, tag or write CHANGELOG entries by hand.
+
+The commands below use `gh`. Cloud sessions have no `gh`: do each step with the matching GitHub MCP tool instead.
+
+| Step | `mcp__github__…` tool |
+| --- | --- |
+| Find, open, retitle, mark ready | `list_pull_requests` / `pull_request_read`, `create_pull_request`, `update_pull_request` |
+| Checks | `pull_request_read` (check runs); logs with `get_job_logs` |
+| Merge | `merge_pull_request` with `merge_method: squash` |
+| Release run and result | `actions_list` (workflow runs of `release.yml`), `get_latest_release` |
 
 ## 1. Find or open the PR
 

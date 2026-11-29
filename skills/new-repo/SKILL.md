@@ -7,7 +7,7 @@ argument-hint: "<repo-name> <flutter|python|generic> [public|private]"
 
 # New repo
 
-Templates live in `${CLAUDE_PLUGIN_ROOT}/templates`. Work through the steps in order and report what was done. If repo name, stack (`flutter` | `python` | `generic` for web apps, bots and anything without an APK/EXE artifact), visibility or app name (the asset base name, e.g. `3coq`) are missing from `$ARGUMENTS`, ask for them once, together.
+Templates live in `${CLAUDE_PLUGIN_ROOT}/templates`. This skill needs the `gh` CLI with admin rights on the repo (settings, deploy key, secrets, ruleset). A cloud session has neither: there, do only the file steps (2–3) on a branch and tell the user to run the rest locally. Work through the steps in order and report what was done. If repo name, stack (`flutter` | `python` | `generic` for web apps, bots and anything without an APK/EXE artifact), visibility or app name (the asset base name, e.g. `3coq`) are missing from `$ARGUMENTS`, ask for them once, together.
 
 ## 1. Repo
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# std PreToolUse guard for Bash/PowerShell tool calls. Exit 2 = deny; stderr is shown to Claude as the reason.
+# std PreToolUse guard for Bash/PowerShell and GitHub MCP tool calls. Exit 2 = deny; stderr is shown to Claude as the reason.
 # Blocks direct pushes to main/master and Claude attribution in commits, tags, PRs and releases.
 # Greps the raw hook JSON instead of using jq, which Git Bash on Windows doesn't ship.
 
@@ -12,19 +12,36 @@ field() {
     sed -E "s/^\"$1\"[[:space:]]*:[[:space:]]*\"//; s/\"\$//; s/\\\\\"/\"/g; s/\\\\\\\\/\\\\/g"
 }
 
+attr='co-authored-by:[^;]*(claude|anthropic)|noreply@anthropic\.com|generated with \[?claude|claude-session:'
+attr_msg="Claude attribution (Co-Authored-By: Claude, noreply@anthropic.com, 'Generated with Claude Code', Claude-Session) is not allowed in commits, tags, PRs or releases. Remove it and retry."
+block_msg="Direct pushes to main/master are blocked by the std standards. Push a branch and open a PR instead."
+
+# GitHub MCP tools (cloud sessions have no gh): the same two rules, on the fields that end up in a commit or PR.
+tool=$(field tool_name)
+if [[ $tool == mcp__github__* ]]; then
+  text=
+  case ${tool#mcp__github__} in
+    push_files|create_or_update_file|delete_file)
+      [[ $(field branch) =~ ^(refs/heads/)?(main|master)$ ]] && deny "$block_msg"
+      text=$(field message) ;;
+    create_pull_request|update_pull_request) text="$(field title) $(field body)" ;;
+    merge_pull_request) text="$(field commit_title) $(field commit_message)" ;;
+  esac
+  grep -Eiq "$attr" <<<"$text" && deny "$attr_msg"
+  exit 0
+fi
+
 # Escaped newlines (\n) separate commands just like ';'.
 cmd=$(field command | sed 's/\\n/;/g')
 [ -n "$cmd" ] || exit 0
 
 attr_target='git[^;]*[[:space:]](commit|tag|notes)|gh[[:space:]]+(pr|release)[[:space:]]+(create|edit|merge|comment)'
-attr='co-authored-by:[^;]*(claude|anthropic)|noreply@anthropic\.com|generated with \[?claude|claude-session:'
 if grep -Eq "$attr_target" <<<"$cmd" && grep -Eiq "$attr" <<<"$cmd"; then
-  deny "Claude attribution (Co-Authored-By: Claude, noreply@anthropic.com, 'Generated with Claude Code', Claude-Session) is not allowed in commits, tags, PRs or releases. Remove it and retry."
+  deny "$attr_msg"
 fi
 
 push_re='(^|[[:space:]])git([[:space:]]+-[Cc][[:space:]]+[^[:space:]]+|[[:space:]]+-[^[:space:]]+)*[[:space:]]+push([[:space:]]|$)'
 main_re="[[:space:]:+/\"'](main|master)([\"'[:space:]]|\$)"
-block_msg="Direct pushes to main/master are blocked by the std standards. Push a branch and open a PR (gh pr create) instead."
 
 cwd=$(field cwd)
 branch=$(git -C "${cwd:-.}" branch --show-current 2>/dev/null)

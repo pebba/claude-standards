@@ -1,7 +1,9 @@
-"""Compute the next release version from the squash commit on main and write it into the repo.
+"""Compute the next release version from the squash commits on main since the last release and write it into the repo.
 
 Base version: the last vX.Y.Z tag, else the version already in the repo's version file, else 0.0.0.
 Bump (Conventional Commits subject): "type!:" or "BREAKING CHANGE" in the body -> major, feat -> minor, else patch.
+Every commit since the last tag counts, so a merge whose own release failed or was superseded is not lost: the
+highest bump wins and each commit gets its CHANGELOG line. Without a tag only the last commit is used.
 Writes (whichever exist): pubspec.yaml (X.Y.Z+N, N incremented), pyproject.toml, package.json, build.gradle(.kts),
 .claude-plugin/plugin.json, and a new CHANGELOG.md section. Prints the version; writes the release notes to argv[1] if given.
 """
@@ -87,14 +89,26 @@ def write_version(version):
         PLUGIN.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def changelog_section(version, subject, body, repo, date):
-    m = re.match(r"(\w+)(\([^)]*\))?(!)?:\s*(.+)", subject)
-    kind, breaking, text = (m.group(1), m.group(3), m.group(4)) if m else ("", None, subject)
-    if repo:
-        text = re.sub(r"\(#(\d+)\)", rf"([#\1](https://github.com/{repo}/pull/\1))", text)
-    if breaking or "BREAKING CHANGE" in body:
-        text = f"**Breaking:** {text}"
-    return f"## [{version}] - {date}\n\n### {SECTIONS.get(kind, 'Changed')}\n\n- {text}\n"
+def commits_since(tag):
+    """(subject, body) of each commit on main since the tag, oldest first, without release commits."""
+    out = git("log", "--first-parent", "--reverse", "--format=%s%x1f%b%x1e", f"{tag}..HEAD" if tag else "-1")
+    # strip("\n") only: a bare strip() would also eat the \x1f separator, which Python counts as whitespace.
+    pairs = [c.strip("\n").partition("\x1f") for c in out.split("\x1e") if c.strip()]
+    return [(s, b.strip()) for s, _, b in pairs if not s.startswith("chore(release):")]
+
+
+def changelog_section(version, commits, repo, date):
+    groups = {}
+    for subject, body in commits:
+        m = re.match(r"(\w+)(\([^)]*\))?(!)?:\s*(.+)", subject)
+        kind, breaking, text = (m.group(1), m.group(3), m.group(4)) if m else ("", None, subject)
+        if repo:
+            text = re.sub(r"\(#(\d+)\)", rf"([#\1](https://github.com/{repo}/pull/\1))", text)
+        if breaking or "BREAKING CHANGE" in body:
+            text = f"**Breaking:** {text}"
+        groups.setdefault(SECTIONS.get(kind, "Changed"), []).append(f"- {text}")
+    parts = "".join(f"\n### {h}\n\n" + "\n".join(groups[h]) + "\n" for h in ("Added", "Changed", "Fixed") if h in groups)
+    return f"## [{version}] - {date}\n{parts}"
 
 
 def write_changelog(section):
@@ -107,9 +121,11 @@ def write_changelog(section):
 def main():
     tag = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*.[0-9]*.[0-9]*")
     base = tag[1:] if tag else file_version()
-    subject, body = git("log", "-1", "--format=%s"), git("log", "-1", "--format=%b")
-    version = next_version(base, subject, body)
-    section = changelog_section(version, subject, body, os.environ.get("GITHUB_REPOSITORY", ""), datetime.date.today().isoformat())
+    commits = commits_since(tag)
+    if not commits:
+        sys.exit(f"bump: nothing to release, no commits since {tag or 'the last release commit'}")
+    version = max((next_version(base, s, b) for s, b in commits), key=lambda v: tuple(map(int, v.split("."))))
+    section = changelog_section(version, commits, os.environ.get("GITHUB_REPOSITORY", ""), datetime.date.today().isoformat())
     write_version(version)
     write_changelog(section)
     if len(sys.argv) > 1:
