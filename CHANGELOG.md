@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Versions follow SemVer; entries are generated from squash-merged PR titles.
 
+## [0.6.5] - 2026-11-29
+
+### Fixed
+
+- keep attribution out of squash commits from cloud sessions ([#16](https://github.com/pebba/claude-standards/pull/16))
+
 ## [0.6.4] - 2026-11-29
 
 ### Fixed
