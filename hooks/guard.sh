@@ -12,8 +12,8 @@ field() {
     sed -E "s/^\"$1\"[[:space:]]*:[[:space:]]*\"//; s/\"\$//; s/\\\\\"/\"/g; s/\\\\\\\\/\\\\/g"
 }
 
-attr='co-authored-by:[^;]*(claude|anthropic)|noreply@anthropic\.com|generated with \[?claude|claude-session:'
-attr_msg="Claude attribution (Co-Authored-By: Claude, noreply@anthropic.com, 'Generated with Claude Code', Claude-Session) is not allowed in commits, tags, PRs or releases. Remove it and retry."
+attr='co-authored-by:[^;]*(claude|anthropic)|noreply@anthropic\.com|generated (with|by) \[?claude|claude-session:'
+attr_msg="Claude attribution (Co-Authored-By: Claude, noreply@anthropic.com, 'Generated with/by Claude Code', Claude-Session) is not allowed in commits, tags, PRs or releases. Remove it and retry."
 block_msg="Direct pushes to main/master are blocked by the std standards. Push a branch and open a PR instead."
 
 # GitHub MCP tools (cloud sessions have no gh): the same two rules, on the fields that end up in a commit or PR.
@@ -25,7 +25,10 @@ if [[ $tool == mcp__github__* ]]; then
       [[ $(field branch) =~ ^(refs/heads/)?(main|master)$ ]] && deny "$block_msg"
       text=$(field message) ;;
     create_pull_request|update_pull_request) text="$(field title) $(field body)" ;;
-    merge_pull_request) text="$(field commit_title) $(field commit_message)" ;;
+    merge_pull_request)
+      # GitHub's default squash message is the PR body plus a Co-authored-by trailer per commit author.
+      [ -n "$(field commit_message)" ] || deny "Pass commit_title ('<PR title> (#<n>)') and commit_message (the PR body without any attribution footer) explicitly; the default squash message can carry Claude attribution."
+      text="$(field commit_title) $(field commit_message)" ;;
   esac
   grep -Eiq "$attr" <<<"$text" && deny "$attr_msg"
   exit 0
@@ -40,10 +43,19 @@ if grep -Eq "$attr_target" <<<"$cmd" && grep -Eiq "$attr" <<<"$cmd"; then
   deny "$attr_msg"
 fi
 
-push_re='(^|[[:space:]])git([[:space:]]+-[Cc][[:space:]]+[^[:space:]]+|[[:space:]]+-[^[:space:]]+)*[[:space:]]+push([[:space:]]|$)'
+cwd=$(field cwd)
+# "git [options] <subcommand>" as a regex.
+git_re() { echo "(^|[[:space:]])git([[:space:]]+-[Cc][[:space:]]+[^[:space:]]+|[[:space:]]+-[^[:space:]]+)*[[:space:]]+$1([[:space:]]|\$)"; }
+
+# Cloud sessions start with Claude's git identity; on a squash merge GitHub turns that author into a Co-authored-by trailer.
+email=$(git -C "${cwd:-.}" config user.email 2>/dev/null)
+if [[ $cmd =~ $(git_re commit) && $email == *@anthropic.com ]]; then
+  deny "This session would commit as $email. Commits run under the user's identity: run git config user.name <login> and git config user.email <id>+<login>@users.noreply.github.com (login and id from mcp__github__get_me, or copy the author of earlier commits on main), then retry."
+fi
+
+push_re=$(git_re push)
 main_re="[[:space:]:+/\"'](main|master)([\"'[:space:]]|\$)"
 
-cwd=$(field cwd)
 branch=$(git -C "${cwd:-.}" branch --show-current 2>/dev/null)
 
 # A brand-new repo's very first push has no PR base, so it may create main. ls-remote exit 2 = ref doesn't exist.

@@ -59,7 +59,7 @@ jobs:
           cat "$report" >> "$GITHUB_STEP_SUMMARY"
           if [ -z "$(git status --porcelain)" ]; then echo "No drift."; exit 0; fi
 
-          grep -Eiv 'co-authored-by|generated with \[?claude|claude-session:' "$report" > "$RUNNER_TEMP/body.md"
+          grep -Eiv 'co-authored-by|generated (with|by) \[?claude|claude-session:' "$report" > "$RUNNER_TEMP/body.md"
           branch="drift-$month"
           git config user.name "$OWNER"
           git config user.email "$OWNER_ID+$OWNER@users.noreply.github.com"
