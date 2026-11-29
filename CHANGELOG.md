@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Versions follow SemVer; entries are generated from squash-merged PR titles.
 
+## [0.6.3] - 2026-11-29
+
+### Changed
+
+- drop the free-disk step from the Flutter release ([#14](https://github.com/pebba/claude-standards/pull/14))
+
 ## [0.6.2] - 2026-11-29
 
 ### Fixed
