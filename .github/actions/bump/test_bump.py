@@ -1,7 +1,10 @@
 """Runnable check for bump.py: python .github/actions/bump/test_bump.py"""
 
+import contextlib
+import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -16,10 +19,11 @@ assert bump.next_version("1.2.3", "refactor: x", "BREAKING CHANGE: db schema") =
 assert bump.next_version("1.2.3", "Update readme") == "1.2.4"
 assert bump.next_version("0.0.0", "feat: initial standards") == "0.1.0"
 
-s = bump.changelog_section("1.3.0", "feat(ui): dark mode (#12)", "", "pebba/x", "2026-10-18")
+s = bump.changelog_section("1.3.0", [("feat(ui): dark mode (#12)", "")], "pebba/x", "2026-10-18")
 assert s == "## [1.3.0] - 2026-10-18\n\n### Added\n\n- dark mode ([#12](https://github.com/pebba/x/pull/12))\n", s
-assert "### Fixed" in bump.changelog_section("1.2.4", "fix: y", "", "", "d")
-assert "**Breaking:**" in bump.changelog_section("2.0.0", "feat!: z", "", "", "d")
+assert "**Breaking:**" in bump.changelog_section("2.0.0", [("feat!: z", "")], "", "d")
+s = bump.changelog_section("1.3.0", [("fix: y", ""), ("feat: a", ""), ("docs: c", ""), ("feat: b", "")], "", "d")
+assert s == "## [1.3.0] - d\n\n### Added\n\n- a\n- b\n\n### Changed\n\n- c\n\n### Fixed\n\n- y\n", s
 
 with tempfile.TemporaryDirectory() as d:
     os.chdir(d)
@@ -48,6 +52,32 @@ with tempfile.TemporaryDirectory() as d:
     bump.write_changelog("## [1.1.0] - d\n\n- b\n")
     log = Path("CHANGELOG.md").read_text(encoding="utf-8")
     assert log.startswith("# Changelog\n") and log.index("[1.1.0]") < log.index("[1.0.0]"), log
+
+    # A merge whose release never ran is picked up by the next one: highest bump wins, every commit is listed.
+    def g(*args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True)
+
+    g("init")
+    g("commit", "--allow-empty", "-m", "fix: last commit only")
+    assert bump.commits_since("") == [("fix: last commit only", "")]
+    g("tag", "v1.0.0")
+    g("commit", "--allow-empty", "-m", "feat: export (#2)", "-m", "why")
+    g("commit", "--allow-empty", "-m", "chore(release): v1.1.0 [skip ci]")
+    assert bump.commits_since("v1.0.0") == [("feat: export (#2)", "why")]
+    g("commit", "--allow-empty", "-m", "fix: typo (#3)")
+    Path("CHANGELOG.md").unlink()
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        bump.main()
+    assert out.getvalue().strip() == "1.1.0", out.getvalue()
+    log = Path("CHANGELOG.md").read_text(encoding="utf-8")
+    assert "- export (" in log and "- typo (" in log and "chore" not in log, log
+    g("commit", "--allow-empty", "-m", "chore(release): v1.1.0 [skip ci]")
+    g("tag", "v1.1.0")
+    try:
+        bump.main()
+        raise AssertionError("expected nothing to release")
+    except SystemExit as e:
+        assert "nothing to release" in str(e)
     os.chdir(Path(__file__).parent)
 
 print("bump: all checks passed")

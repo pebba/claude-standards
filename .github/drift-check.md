@@ -11,14 +11,14 @@ Hard rules:
 ## 1. Claude Code drift
 
 1. Read `.github/drift-state.json` for the Claude Code version the repo was last checked against.
-2. Fetch the changelog `https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md`. Collect every entry newer than that version that touches any of these: plugins, `plugin.json`/`marketplace.json` schema, marketplace sources or auto-update, `claude plugin validate`, skills (SKILL.md frontmatter, invocation, namespacing), hooks (events, `hooks.json` format, input/output fields, Windows shell behaviour), settings keys used here (`extraKnownMarketplaces`, `enabledPlugins`, `attribution`), cloud sessions and plugin sync.
+2. Fetch the changelog `https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md`. Collect every entry newer than that version that touches any of these: plugins, `plugin.json`/`marketplace.json` schema, marketplace sources or auto-update, `claude plugin validate`, skills (SKILL.md frontmatter, invocation, namespacing), hooks (events, `hooks.json` format, input/output fields, Windows shell behaviour), settings keys used here (`attribution`), cloud sessions and plugin sync.
 3. Fetch `https://code.claude.com/docs/llms.txt` and from it the current pages on plugins (manifest and marketplace reference, loading/updates), skills, hooks and settings. Check that every key, field, path and behaviour this repo relies on is still documented and not deprecated:
    - `.claude-plugin/*.json`
-   - `hooks/hooks.json` and `hooks/guard.sh`, which read `tool_input.command` and `cwd` and deny with exit 2
+   - `hooks/hooks.json` and `hooks/guard.sh`, which read `tool_name`, `tool_input.command` and `cwd` (and the commit/PR fields of the `mcp__github__*` tools) and deny with exit 2
    - skill frontmatter
    - `templates/settings.json`
    - the update and cloud-session notes in README.md
-4. Also check the pinned major versions of the GitHub Actions in `.github/workflows/` and `.github/actions/`. Use `gh api repos/<owner>/<repo>/releases/latest`. Only raise a pin when a new major version exists.
+4. Also check the pinned major versions of the GitHub Actions in `.github/workflows/` and `.github/actions/`. Use `gh api repos/<owner>/<repo>/releases/latest`. Only raise a pin when a new major version exists. Check with `git ls-remote --tags <repo-url>` that the tag you pin really exists: some actions (e.g. `astral-sh/setup-uv` since v8) publish no floating `vN` tag, so those are pinned to a full version (`vX.Y.Z`) and raised to the latest release.
 5. Apply minimal fixes. If anything changed in this section, update `.github/drift-state.json` to the newest changelog version you reviewed and today's date.
 
 ## 2. External skills

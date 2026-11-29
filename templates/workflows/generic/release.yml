@@ -13,4 +13,5 @@ permissions:
 jobs:
   release:
     uses: pebba/claude-standards/.github/workflows/release-generic.yml@main
-    secrets: inherit
+    secrets:
+      RELEASE_KEY: ${{ secrets.RELEASE_KEY }}

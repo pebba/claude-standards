@@ -15,7 +15,7 @@ Never add Claude attribution (Co-Authored-By, "Generated with Claude Code", sess
 
 - `.claude-plugin/`: `marketplace.json` (catalog, plugin `std` with source `./`) and `plugin.json`. Its `version` is written only by the release workflow.
 - `rules.md`: standing rules, injected by the SessionStart hook. Keep it well under 10,000 characters, the hook output cap.
-- `hooks/`: `hooks.json`, `guard.sh` (blocks pushes to main and attribution) and its test.
+- `hooks/`: `hooks.json`, `guard.sh` (blocks pushes to main and attribution, for shell and GitHub MCP tools) and its test.
 - `skills/<name>/SKILL.md`: own skills, invoked as `/std:<name>`. `external/`: copied third-party skills plus `SOURCES.md`.
 - `templates/`: files `/std:new-repo` copies into other repos.
 - `.github/actions/`: `bump` (version + CHANGELOG) and `publish` (commit, tag, release), shared by every repo's release.

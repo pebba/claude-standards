@@ -29,7 +29,7 @@ runs:
         git add CHANGELOG.md
         git commit -m "chore(release): v$VERSION [skip ci]"
         git tag "v$VERSION"
-        # ponytail: a second merge landing mid-release makes this push fail non-fast-forward; rerun the workflow then.
+        # shortcut: a second merge landing mid-release makes this push fail non-fast-forward; that merge's own release then covers both commits (bump reads everything since the last tag).
         git push --atomic origin "HEAD:$GITHUB_REF_NAME" "v$VERSION"
         # shellcheck disable=SC2086 # ASSETS is an intentional glob list
         gh release create "v$VERSION" $ASSETS --title "v$VERSION" --notes-file "$NOTES" --verify-tag

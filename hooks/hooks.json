@@ -1,9 +1,8 @@
 {
-  "description": "std: inject the standing rules at session start; block pushes to main and Claude attribution.",
+  "description": "std: inject the standing rules at session start; block pushes to main and Claude attribution (shell and GitHub MCP tools).",
   "hooks": {
     "SessionStart": [
       {
-        "matcher": "startup|resume|clear|compact",
         "hooks": [
           {
             "type": "command",
@@ -14,7 +13,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Bash|PowerShell",
+        "matcher": "Bash|PowerShell|mcp__github__.*",
         "hooks": [
           {
             "type": "command",

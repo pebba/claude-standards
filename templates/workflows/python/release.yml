@@ -16,4 +16,5 @@ jobs:
     with:
       app-name: APP_NAME
       entry: src/APP_NAME/__main__.py
-    secrets: inherit
+    secrets:
+      RELEASE_KEY: ${{ secrets.RELEASE_KEY }}
