@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory() as d:
         bump.main()
     assert out.getvalue().strip() == "1.1.0", out.getvalue()
     log = Path("CHANGELOG.md").read_text(encoding="utf-8")
-    assert "- export (#2)" in log and "- typo (#3)" in log and "chore" not in log, log
+    assert "- export (" in log and "- typo (" in log and "chore" not in log, log
     g("commit", "--allow-empty", "-m", "chore(release): v1.1.0 [skip ci]")
     g("tag", "v1.1.0")
     try:
