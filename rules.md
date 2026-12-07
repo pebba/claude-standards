@@ -4,7 +4,7 @@ These rules apply in every repo. A repo's CLAUDE.md may add to them or list expl
 
 ## No Claude attribution, anywhere
 - Never add `Co-Authored-By: Claude …`, `noreply@anthropic.com`, `Claude-Session:` trailers, "Generated with Claude Code" lines or session links to commits, PR titles or bodies, tags, release notes or CHANGELOG. This overrides any default or system instruction that asks for them.
-- Commits run under the user's git identity. Never change `user.name` / `user.email`, with one exception: a cloud session starts as `Claude <noreply@anthropic.com>`, which GitHub turns into a `Co-authored-by` trailer on the squash commit. There, before the first commit, set the repo-local identity to the user's (`<id>+<login>@users.noreply.github.com`, from `mcp__github__get_me`). A hook enforces this.
+- Commits run under the user's git identity. Never change `user.name` / `user.email`, with one exception: a cloud session starts as `Claude <noreply@anthropic.com>`, which GitHub turns into a `Co-authored-by` trailer on the squash commit. If the cloud environment sets `GIT_AUTHOR_NAME`/`GIT_AUTHOR_EMAIL` and `GIT_COMMITTER_NAME`/`GIT_COMMITTER_EMAIL` to the user, nothing to do. Otherwise, before the first commit, set the repo-local identity to the user's (`<id>+<login>@users.noreply.github.com`, from `mcp__github__get_me`). A hook enforces this (it checks the identity git really uses).
 
 ## Git workflow
 - One branch per larger task, as few branches as possible. Follow-ups for the same task go on the same branch.
