@@ -13,8 +13,9 @@ g init --bare "$tmp/remote.git"
 g init "$tmp/fresh" && g -C "$tmp/fresh" commit --allow-empty -m init && g -C "$tmp/fresh" remote add origin "$tmp/remote.git"
 g init "$tmp/cloud" && g -C "$tmp/cloud" commit --allow-empty -m init && g -C "$tmp/cloud" switch -c csv-import
 # The identity check reads the repo config, so pin it: the machine running this may itself commit as Claude.
-for r in main feature fresh; do g -C "$tmp/$r" config user.email t@t; done
-g -C "$tmp/cloud" config user.email noreply@anthropic.com
+# Name too: without one, git var (which the guard uses) prints no identity at all, as on a bare CI runner.
+for r in main feature fresh; do g -C "$tmp/$r" config user.name t; g -C "$tmp/$r" config user.email t@t; done
+g -C "$tmp/cloud" config user.name Claude; g -C "$tmp/cloud" config user.email noreply@anthropic.com
 
 # Claude Code sends native paths; on Windows that means escaped backslashes in the JSON.
 jpath() { if command -v cygpath >/dev/null; then cygpath -w "$1" | sed 's/\\/\\\\/g'; else printf '%s' "$1"; fi; }
