@@ -48,9 +48,10 @@ cwd=$(field cwd)
 git_re() { echo "(^|[[:space:]])git([[:space:]]+-[Cc][[:space:]]+[^[:space:]]+|[[:space:]]+-[^[:space:]]+)*[[:space:]]+$1([[:space:]]|\$)"; }
 
 # Cloud sessions start with Claude's git identity; on a squash merge GitHub turns that author into a Co-authored-by trailer.
-email=$(git -C "${cwd:-.}" config user.email 2>/dev/null)
-if [[ $cmd =~ $(git_re commit) && $email == *@anthropic.com ]]; then
-  deny "This session would commit as $email. Commits run under the user's identity: run git config user.name <login> and git config user.email <id>+<login>@users.noreply.github.com (login and id from mcp__github__get_me, or copy the author of earlier commits on main), then retry."
+# git var gives the identity a commit would really get: GIT_AUTHOR_*/GIT_COMMITTER_* env vars first, then config.
+ident="$(git -C "${cwd:-.}" var GIT_AUTHOR_IDENT 2>/dev/null) $(git -C "${cwd:-.}" var GIT_COMMITTER_IDENT 2>/dev/null)"
+if [[ $cmd =~ $(git_re commit) && $ident == *@anthropic.com* ]]; then
+  deny "This session would commit as Claude (author or committer). Commits run under the user's identity: set GIT_AUTHOR_NAME, GIT_AUTHOR_EMAIL, GIT_COMMITTER_NAME and GIT_COMMITTER_EMAIL in the cloud environment's variables, or run git config user.name <login> and git config user.email <id>+<login>@users.noreply.github.com (login and id from mcp__github__get_me, or copy the author of earlier commits on main), then retry."
 fi
 
 push_re=$(git_re push)
