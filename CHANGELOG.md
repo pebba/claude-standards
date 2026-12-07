@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Versions follow SemVer; entries are generated from squash-merged PR titles.
 
+## [0.6.7] - 2026-12-07
+
+### Changed
+
+- claude code drift 2026-12 ([#17](https://github.com/pebba/claude-standards/pull/17))
+
 ## [0.6.6] - 2026-12-07
 
 ### Fixed
