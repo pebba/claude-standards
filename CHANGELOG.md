@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. Versions follow SemVer; entries are generated from squash-merged PR titles.
 
+## [0.6.6] - 2026-12-07
+
+### Fixed
+
+- accept the cloud-session footer and git identity from env vars ([#18](https://github.com/pebba/claude-standards/pull/18))
+
 ## [0.6.5] - 2026-11-29
 
 ### Fixed
